@@ -2,19 +2,52 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Todo MVC</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestion des Élèves</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
   <div id="app">
-    <h1>Todo List</h1>
+    <h1>Gestion des Élèves</h1>
+
+    <!-- Formulaire ajout / modification -->
     <div id="form-container">
-      <input type="text" id="txt-todo" placeholder="Ajouter une tâche...">
-      <button id="btn-add" type="button">Ajouter</button>
+      <input type="text" id="txt-nom" placeholder="Nom">
+      <input type="text" id="txt-prenom" placeholder="Prénom">
+      <input type="text" id="txt-classe" placeholder="Classe">
+      <input type="text" id="txt-matiere" placeholder="Matière">
+      <input type="number" id="txt-note" placeholder="Note /20" min="0" max="20">
+      <div id="form-buttons">
+        <button id="btn-add" type="button">Ajouter</button>
+        <button id="btn-update" type="button" class="hidden">Modifier</button>
+        <button id="btn-cancel" type="button" class="hidden">Annuler</button>
+      </div>
     </div>
-    <ul id="todo-list"></ul>
-    <p id="counter">0 tâche(s)</p>
+
+    <!-- Compteur et moyenne -->
+    <div id="stats">
+      <span id="counter">0 élève(s)</span>
+      <span id="moyenne">Moyenne : --</span>
+    </div>
+
+    <!-- Liste des eleves -->
+    <table id="eleves-table">
+      <thead>
+        <tr>
+          <th>Nom</th>
+          <th>Prénom</th>
+          <th>Classe</th>
+          <th>Matière</th>
+          <th>Note</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="eleves-list"></tbody>
+    </table>
+
   </div>
+
   <script src="script.js"></script>
 </body>
 </html>

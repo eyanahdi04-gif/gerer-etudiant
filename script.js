@@ -1,223 +1,283 @@
-// ==========================================
-// TEST DE CONNEXION INITIAL
-// ==========================================
-console.log("Frontend chargé !");
+// ============================================
+// OBSERVER
+// ============================================
 
-fetch("http://localhost:3000/ping")
-  .then((response) => response.json())
-  .then((data) => console.log(data))
-  .catch((error) => console.error(error));
-
-// ==========================================
-// PATTERN OBSERVER (Le système d'alerte)
-// ==========================================
-
-// Modèle pour les Observateurs (ex: la View) qui attendent des changements
 class Observer {
   notify() {
-    throw new Error("Tu dois implémenter notify() !");
+    throw new Error("Tu dois implémenter notify() !")
   }
 }
 
-// Gestionnaire qui maintient la liste des abonnés et les alerte
+// ============================================
+// NOTIFIER
+// ============================================
+
 class Notifier {
-  #observers = []; // Liste privée des abonnés
+  #observers = []
 
-  // S'abonner aux alertes
   addObserver(observer) {
-    this.#observers.push(observer);
+    this.#observers.push(observer)
   }
 
-  // Alerter tout le monde
   notify() {
-    this.#observers.forEach((observer) => observer.notify());
+    this.#observers.forEach((observer) => observer.notify())
   }
 }
 
-// ==========================================
-// MODELE DE DONNÉES
-// ==========================================
+// ============================================
+// MODEL — représente un Eleve
+// ============================================
 
-// Structure propre pour représenter un seul Todo
-class Todo {
-  #id;
-  #text;
-  #done;
+class Eleve {
+  #id
+  #nom
+  #prenom
+  #classe
+  #matiere
+  #note
 
-  constructor(id, text, done) {
-    this.#id = id;
-    this.#text = text;
-    this.#done = done === 1 || done === true; // Convertit en vrai/faux
+  constructor(id, nom, prenom, classe, matiere, note) {
+    this.#id = id
+    this.#nom = nom
+    this.#prenom = prenom
+    this.#classe = classe
+    this.#matiere = matiere
+    this.#note = note
   }
 
-  // Permet de lire les variables privées à l'extérieur
-  get id()   { return this.#id; }
-  get text() { return this.#text; }
-  get done() { return this.#done; }
+  get id()      { return this.#id }
+  get nom()     { return this.#nom }
+  get prenom()  { return this.#prenom }
+  get classe()  { return this.#classe }
+  get matiere() { return this.#matiere }
+  get note()    { return this.#note }
 }
 
-// ==========================================
-// CONTROLLER (Gestion des données et API)
-// ==========================================
+// ============================================
+// CONTROLLER — hérite de Notifier
+// ============================================
 
-// Le Controller hérite de Notifier pour pouvoir alerter la View
 class Controller extends Notifier {
-  #todos = []; // Liste privée des todos sur le client
+  #eleves = []
 
-  get todos() { return this.#todos; }
+  get eleves() { return this.#eleves }
 
-  // Charger les todos depuis le serveur
-  async loadTodos() {
-    const response = await fetch("http://localhost:3000/todos");
-    const data = await response.json();
-    // Transforme le JSON reçu en vrais objets "Todo"
-    this.#todos = data.map((t) => new Todo(t.id, t.text, t.done));
-    this.notify(); // Alerte la View pour mettre à jour l'écran
+  // Charger tous les eleves depuis l API
+  async loadEleves() {
+    const response = await fetch("http://localhost:3000/eleves")
+    const data = await response.json()
+    this.#eleves = data.map((e) =>
+      new Eleve(e.id, e.nom, e.prenom, e.classe, e.matiere, e.note)
+    )
+    this.notify()
   }
 
-  // Ajouter un todo sur le serveur
-  async addTodo(text) {
-    if (text.trim() === "") return;
+  // Ajouter un eleve
+  async addEleve(nom, prenom, classe, matiere, note) {
+    if (!nom || !prenom || !classe || !matiere || note === "") return
 
-    const response = await fetch("http://localhost:3000/todos", {
+    const response = await fetch("http://localhost:3000/eleves", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text })
-    });
+      body: JSON.stringify({ nom, prenom, classe, matiere, note: Number(note) })
+    })
 
-    const data = await response.json();
-    // Ajoute le nouveau todo créé à notre liste locale
-    this.#todos.push(new Todo(data.id, data.text, data.done));
-    this.notify(); // Alerte la View
+    const data = await response.json()
+    this.#eleves.push(new Eleve(data.id, data.nom, data.prenom, data.classe, data.matiere, data.note))
+    this.notify()
   }
 
-  // Supprimer un todo sur le serveur
-  async deleteTodo(id) {
-    await fetch(`http://localhost:3000/todos/${id}`, {
+  // Supprimer un eleve
+  async deleteEleve(id) {
+    await fetch(`http://localhost:3000/eleves/${id}`, {
       method: "DELETE"
-    });
+    })
 
-    // Retire le todo de notre liste locale
-    this.#todos = this.#todos.filter((t) => t.id !== id);
-    this.notify(); // Alerte la View
+    this.#eleves = this.#eleves.filter((e) => e.id !== id)
+    this.notify()
   }
 
-  // Cocher / Décocher un todo sur le serveur
-  async toggleTodo(id) {
-    const todo = this.#todos.find((t) => t.id === id);
-    if (!todo) return;
-
-    const response = await fetch(`http://localhost:3000/todos/${id}`, {
+  // Modifier un eleve
+  async updateEleve(id, nom, prenom, classe, matiere, note) {
+    const response = await fetch(`http://localhost:3000/eleves/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ done: !todo.done }) // Inverse l'état actuel
-    });
+      body: JSON.stringify({ nom, prenom, classe, matiere, note: Number(note) })
+    })
 
-    const data = await response.json();
-    // Remplace l'ancien todo par le nouveau mis à jour
-    this.#todos = this.#todos.map((t) =>
-      t.id === id ? new Todo(data.id, data.text, data.done) : t
-    );
-    this.notify(); // Alerte la View
+    const data = await response.json()
+    this.#eleves = this.#eleves.map((e) =>
+      e.id === id
+        ? new Eleve(data.id, data.nom, data.prenom, data.classe, data.matiere, data.note)
+        : e
+    )
+    this.notify()
   }
 }
 
-// ==========================================
-// VIEW (Gestion de l'affichage HTML)
-// ==========================================
+// ============================================
+// VIEW — implémente Observer
+// ============================================
 
-// La View hérite d'Observer pour écouter le Controller
 class View extends Observer {
-  #controller;
+  #controller
+  #editingId = null
 
   constructor(controller) {
-    super();
-    this.#controller = controller;
+    super()
+    this.#controller = controller
+    this.#controller.addObserver(this)
 
-    // S'abonner aux changements du controller
-    this.#controller.addObserver(this);
+    // Bouton Ajouter
+    document.querySelector("#btn-add").addEventListener("click", () => {
+      this.#onClickAdd()
+    })
 
-    // Événement clic sur le bouton Ajouter
-    const btnAdd = document.querySelector("#btn-add");
-    btnAdd.addEventListener("click", () => this.#onClickAdd());
+    // Bouton Modifier
+    document.querySelector("#btn-update").addEventListener("click", () => {
+      this.#onClickUpdate()
+    })
 
-    // Événement touche Entrée dans la barre de saisie
-    const input = document.querySelector("#txt-todo");
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") this.#onClickAdd();
-    });
+    // Bouton Annuler
+    document.querySelector("#btn-cancel").addEventListener("click", () => {
+      this.#resetForm()
+    })
   }
 
-  // Reçu quand le Controller dit "j'ai modifié mes données !"
+  // Appelee par le Controller a chaque changement
   notify() {
-    this.#render(); // Relance le dessin de la liste
+    this.#render()
   }
 
-  // Action du bouton ajouter
+  // Lire les valeurs du formulaire
+  #getFormValues() {
+    return {
+      nom:     document.querySelector("#txt-nom").value.trim(),
+      prenom:  document.querySelector("#txt-prenom").value.trim(),
+      classe:  document.querySelector("#txt-classe").value.trim(),
+      matiere: document.querySelector("#txt-matiere").value.trim(),
+      note:    document.querySelector("#txt-note").value
+    }
+  }
+
+  // Remplir le formulaire pour modification
+  #fillForm(eleve) {
+    document.querySelector("#txt-nom").value     = eleve.nom
+    document.querySelector("#txt-prenom").value  = eleve.prenom
+    document.querySelector("#txt-classe").value  = eleve.classe
+    document.querySelector("#txt-matiere").value = eleve.matiere
+    document.querySelector("#txt-note").value    = eleve.note
+
+    // Afficher boutons Modifier et Annuler, cacher Ajouter
+    document.querySelector("#btn-add").classList.add("hidden")
+    document.querySelector("#btn-update").classList.remove("hidden")
+    document.querySelector("#btn-cancel").classList.remove("hidden")
+  }
+
+  // Remettre le formulaire a zero
+  #resetForm() {
+    document.querySelector("#txt-nom").value     = ""
+    document.querySelector("#txt-prenom").value  = ""
+    document.querySelector("#txt-classe").value  = ""
+    document.querySelector("#txt-matiere").value = ""
+    document.querySelector("#txt-note").value    = ""
+
+    this.#editingId = null
+
+    // Afficher bouton Ajouter, cacher Modifier et Annuler
+    document.querySelector("#btn-add").classList.remove("hidden")
+    document.querySelector("#btn-update").classList.add("hidden")
+    document.querySelector("#btn-cancel").classList.add("hidden")
+  }
+
+  // Action bouton Ajouter
   #onClickAdd() {
-    const input = document.querySelector("#txt-todo");
-    const text = input.value;
-    this.#controller.addTodo(text);
-    input.value = ""; // Vide l'input
+    const { nom, prenom, classe, matiere, note } = this.#getFormValues()
+    this.#controller.addEleve(nom, prenom, classe, matiere, note)
+    this.#resetForm()
   }
 
-  // Redessiner toute la liste dans le HTML
+  // Action bouton Modifier
+  #onClickUpdate() {
+    if (!this.#editingId) return
+    const { nom, prenom, classe, matiere, note } = this.#getFormValues()
+    this.#controller.updateEleve(this.#editingId, nom, prenom, classe, matiere, note)
+    this.#resetForm()
+  }
+
+  // Couleur de la note
+  #getNoteClass(note) {
+    if (note >= 14) return "note-good"
+    if (note >= 10) return "note-medium"
+    return "note-bad"
+  }
+
+  // Rendu du tableau dans le DOM
   #render() {
-    const list = document.querySelector("#todo-list");
-    const counter = document.querySelector("#counter");
-    const todos = this.#controller.todos;
+    const tbody  = document.querySelector("#eleves-list")
+    const counter = document.querySelector("#counter")
+    const moyenne = document.querySelector("#moyenne")
+    const eleves  = this.#controller.eleves
 
-    // Vider l'ancienne liste HTML pour éviter les doublons
-    list.innerHTML = "";
+    // Vider le tableau
+    tbody.innerHTML = ""
 
-    // Créer un <li> complet pour chaque todo
-    todos.forEach((todo) => {
-      const li = document.createElement("li");
-      li.classList.add("todo-item");
-      if (todo.done) li.classList.add("done");
+    // Creer une ligne par eleve
+    eleves.forEach((eleve) => {
+      const tr = document.createElement("tr")
 
-      // 1. Créer la Case à cocher (Checkbox)
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.checked = todo.done;
-      checkbox.addEventListener("change", () => {
-        this.#controller.toggleTodo(todo.id);
-      });
+      tr.innerHTML = `
+        <td>${eleve.nom}</td>
+        <td>${eleve.prenom}</td>
+        <td>${eleve.classe}</td>
+        <td>${eleve.matiere}</td>
+        <td>
+          <span class="note-badge ${this.#getNoteClass(eleve.note)}">
+            ${eleve.note}/20
+          </span>
+        </td>
+        <td>
+          <button class="btn-edit">Modifier</button>
+          <button class="btn-delete">Supprimer</button>
+        </td>
+      `
 
-      // 2. Créer le Texte de la tâche
-      const span = document.createElement("span");
-      span.textContent = todo.text;
+      // Bouton Modifier
+      tr.querySelector(".btn-edit").addEventListener("click", () => {
+        this.#editingId = eleve.id
+        this.#fillForm(eleve)
+      })
 
-      // 3. Créer le Bouton supprimer
-      const btnDelete = document.createElement("button");
-      btnDelete.textContent = "❌";
-      btnDelete.classList.add("btn-delete");
-      btnDelete.addEventListener("click", () => {
-        this.#controller.deleteTodo(todo.id);
-      });
+      // Bouton Supprimer
+      tr.querySelector(".btn-delete").addEventListener("click", () => {
+        this.#controller.deleteEleve(eleve.id)
+      })
 
-      // Assembler les éléments dans le <li>
-      li.appendChild(checkbox);
-      li.appendChild(span);
-      li.appendChild(btnDelete);
+      tbody.appendChild(tr)
+    })
 
-      // Ajouter le <li> dans la liste <ul> du HTML
-      list.appendChild(li);
-    });
+    // Mettre a jour le compteur
+    counter.textContent = `${eleves.length} élève(s)`
 
-    // Mettre à jour le compteur de tâches restantes
-    const remaining = todos.filter((t) => !t.done).length;
-    counter.textContent = `${remaining} tâche(s) restante(s)`;
+    // Calculer la moyenne generale
+    if (eleves.length > 0) {
+      const total = eleves.reduce((sum, e) => sum + e.note, 0)
+      const moy = (total / eleves.length).toFixed(2)
+      moyenne.textContent = `Moyenne générale : ${moy}/20`
+    } else {
+      moyenne.textContent = "Moyenne : --"
+    }
   }
 }
 
-// ==========================================
-// DÉMARRAGE DE L'APPLICATION
-// ==========================================
-window.addEventListener("load", async () => {
-  const controller = new Controller();
-  const view = new View(controller);
+// ============================================
+// APP — point d entree
+// ============================================
 
-  // Charger les todos existants au démarrage de la page
-  await controller.loadTodos();
-});
+window.addEventListener("load", async () => {
+  const controller = new Controller()
+  const view = new View(controller)
+
+  // Charger les eleves existants au demarrage
+  await controller.loadEleves()
+})
